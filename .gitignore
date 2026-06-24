@@ -1,0 +1,26 @@
+.DS_Store
+
+# Environment files
+.env
+*.env.local
+*.env.*.local
+
+# Logs and temporary tool output
+*.log
+.playwright-cli/
+output/
+out/
+
+# Frontend dependencies and build output
+crm-web/node_modules/
+crm-web/dist/
+
+# Backend build output
+crm-server/target/
+
+# Database runtime dumps/backups
+database/backups/
+
+# IDE/editor metadata
+.idea/
+.vscode/

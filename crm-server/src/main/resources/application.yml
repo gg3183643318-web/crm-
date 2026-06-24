@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: crm-server
+  datasource:
+    url: ${CRM_DB_URL:jdbc:mysql://host.docker.internal:3307/crm?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${CRM_DB_USERNAME:crm_app}
+    password: ${CRM_DB_PASSWORD:crm_app_123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+crm:
+  customer:
+    repository: ${CRM_CUSTOMER_REPOSITORY:mysql}
+
+server:
+  port: 8080
