@@ -28,7 +28,29 @@ Snowy
 
 对用户来说，最终效果是：登录 Snowy 后，在 Snowy 菜单中看到 CRM，点击后进入 Snowy 风格的 CRM 页面；角色创建、权限分配、菜单授权和按钮授权都在 Snowy 后台完成。
 
-## 2. 背景与变更原因
+## 2. 源码位置
+
+本次集成涉及两个本地项目：
+
+| 项目 | 本地路径 | 用途 |
+|---|---|---|
+| Snowy 主系统 | `/Users/lijiahao/Desktop/snowy` | 目标集成系统，CRM 后续作为 Snowy 业务子模块开发 |
+| 现有 CRM 原型 | `/Users/lijiahao/Desktop/Customer Management` | 现有 CRM 原型、接口、字段、数据库和业务文档参考 |
+
+后续正式开发主要落在 Snowy 项目中：
+
+```text
+/Users/lijiahao/Desktop/snowy
+├─ snowy-plugin/snowy-plugin-crm                后端 CRM 业务模块
+├─ snowy-admin-web/src/views/crm                前端 CRM 页面
+├─ snowy-admin-web/src/api/crm                  前端 CRM API
+└─ snowy-plugin/snowy-plugin-crm/src/main/resources/sql/pgsql
+                                                PostgreSQL 初始化脚本
+```
+
+现有 CRM 项目不作为最终运行入口，主要用于迁移业务口径、页面原型、字段设计和已完成接口逻辑。
+
+## 3. 背景与变更原因
 
 现有 CRM 原型最初按独立系统建设：
 
@@ -52,9 +74,9 @@ Snowy
 
 这意味着 CRM 不适合继续作为“外部独立系统”推进。更合适的方向是把它做成 Snowy 内部业务模块，直接复用 Snowy 已有的登录、菜单、角色、权限、组件和部署体系。
 
-## 3. 方案选择
+## 4. 方案选择
 
-### 3.1 不推荐独立系统接入
+### 4.1 不推荐独立系统接入
 
 如果只把 CRM 前端挂到 Snowy 菜单，后端仍保持独立服务，那么请求链路会变成：
 
@@ -76,7 +98,7 @@ Snowy 权限系统
 - 前端样式仍要重写，不能直接复用原 Element Plus 页面。
 - 系统看起来像“Snowy 里套了另一个系统”，不符合统一平台要求。
 
-### 3.2 推荐 Snowy 原生子模块
+### 4.2 推荐 Snowy 原生子模块
 
 推荐链路如下：
 
@@ -100,9 +122,9 @@ Snowy 后端
 以后：crm 是 Snowy Spring Boot 项目里的一个业务模块。
 ```
 
-## 4. 总体架构
+## 5. 总体架构
 
-### 4.1 后端架构
+### 5.1 后端架构
 
 建议新增 Snowy CRM 模块：
 
@@ -159,7 +181,7 @@ vip.xiaonuo.crm.modular.customer
 | Snowy 用户 / 组织 / 角色 | 客户负责人、创建人、审批人、数据范围 |
 | Snowy 文件能力 | 活动附件、客户附件 |
 
-### 4.2 前端架构
+### 5.2 前端架构
 
 现有 CRM 前端使用 Element Plus，后续需要迁入 Snowy 前端：
 
@@ -215,9 +237,9 @@ snowy-admin-web/src/api/crm/taskApprovalApi.js
 | `XnOrgSelector` | 部门/组织范围选择 |
 | Ant Design Vue 表单组件 | 表单、筛选、标签、弹窗 |
 
-## 5. PostgreSQL 数据库方案
+## 6. PostgreSQL 数据库方案
 
-### 5.1 数据库总体原则
+### 6.1 数据库总体原则
 
 目标库切换为 PostgreSQL，并与 Snowy 现有表结构风格保持一致。
 
@@ -235,7 +257,7 @@ snowy-admin-web/src/api/crm/taskApprovalApi.js
 | 审计字段 | `create_time/create_user/update_time/update_user` |
 | 用户字段 | 保存 Snowy 用户 ID，不再依赖 CRM 自有用户表 |
 
-### 5.2 目标业务表
+### 6.2 目标业务表
 
 一期建议保留现有 CRM 核心对象，但转换为 PostgreSQL 语法和 Snowy 审计字段：
 
@@ -267,7 +289,7 @@ crm_customer_owner_change
 | `TINYINT(1)` | 使用 `boolean` 或 Snowy 字符串字典，实施时统一 |
 | `AUTO_INCREMENT` | 改为 Snowy ID 生成 |
 
-### 5.3 字典数据
+### 6.3 字典数据
 
 CRM 中的客户类型、客户来源、客户状态、活动类型、机会阶段、任务优先级等，不建议继续单独维护独立字典表。
 
@@ -291,7 +313,7 @@ CRM 只保存字典值或字典编码。
 | 任务优先级 | 紧急、重要、普通 |
 | 审批状态 | 待审批、已通过、已驳回、已撤回 |
 
-### 5.4 菜单与权限 SQL
+### 6.4 菜单与权限 SQL
 
 CRM 初始化脚本需要同时包含：
 
@@ -309,9 +331,9 @@ snowy-plugin/snowy-plugin-crm/src/main/resources/sql/pgsql/crm_init.sql
 
 生产部署时再整理为 deploy 目录下的增量脚本。
 
-## 6. 权限设计
+## 7. 权限设计
 
-### 6.1 权限分层
+### 7.1 权限分层
 
 CRM 权限需要分两层理解：
 
@@ -324,7 +346,7 @@ CRM 权限需要分两层理解：
 
 数据权限由 CRM 业务规则处理，例如客户负责人、公海状态、部门范围、协作人等。
 
-### 6.2 菜单建议
+### 7.2 菜单建议
 
 ```text
 CRM 管理
@@ -349,7 +371,7 @@ CRM 管理
 └─ 任务审批
 ```
 
-### 6.3 接口权限建议
+### 7.3 接口权限建议
 
 接口权限使用 Snowy 风格，例如：
 
@@ -384,7 +406,7 @@ public CommonResult<Page<CrmCustomerResult>> page(CrmCustomerPageParam param) {
 }
 ```
 
-### 6.4 按钮权限建议
+### 7.4 按钮权限建议
 
 前端按钮使用 `hasPerm(...)` 控制显示：
 
@@ -397,7 +419,7 @@ public CommonResult<Page<CrmCustomerResult>> page(CrmCustomerPageParam param) {
 | 公海池 | `crmPublicPoolClaim`、`crmPublicPoolAssign`、`crmPublicPoolRecycle` |
 | 任务审批 | `crmTaskAdd`、`crmTaskFinish`、`crmApprovalHandle` |
 
-### 6.5 角色不再写死
+### 7.5 角色不再写死
 
 现有 CRM 中“老板、销售主管、销售员”不能继续写死在代码或数据库字段中。
 
@@ -421,7 +443,7 @@ CRM 代码只检查权限码和数据规则
 | 销售主管 | 客户、联系人、活动、机会、公海、任务审批，多数管理操作 |
 | 销售员 | 个人客户、联系人、活动、机会，公海领取申请 |
 
-## 7. 数据权限与客户归属
+## 8. 数据权限与客户归属
 
 Snowy 的菜单权限只能回答：
 
@@ -456,9 +478,9 @@ Snowy 的菜单权限只能回答：
 
 实施时建议先做“权限码 + 负责人 + 公海状态”三类规则，部门数据范围可以作为第二阶段增强。
 
-## 8. 现有 CRM 功能迁移范围
+## 9. 现有 CRM 功能迁移范围
 
-### 8.1 已有能力可复用
+### 9.1 已有能力可复用
 
 现有 CRM 文档和代码已经沉淀了以下业务口径，可继续作为迁移依据：
 
@@ -472,7 +494,7 @@ Snowy 的菜单权限只能回答：
 - 客户/组织节点识别规则。
 - 客户微信 JSON、联系人微信、影响力、机会下一步动作、任务下一步动作等字段。
 
-### 8.2 需要重做的部分
+### 9.2 需要重做的部分
 
 | 部分 | 原因 |
 |---|---|
@@ -485,7 +507,7 @@ Snowy 的菜单权限只能回答：
 | 分页结构 | 改为 Snowy 常用分页结构 |
 | 文件附件 | 优先复用 Snowy 文件能力 |
 
-## 9. 实施阶段建议
+## 10. 实施阶段建议
 
 ### 阶段一：Snowy CRM 骨架与 PostgreSQL 表结构
 
@@ -578,7 +600,7 @@ PostgreSQL Snowy CRM 表
 
 没有明确映射前，不建议把历史客户负责人直接导入生产数据。
 
-## 10. 工作量初估
+## 11. 工作量初估
 
 以下为管理视角粗估，具体还要看 PM 确认的一期写接口范围和页面精细度。
 
@@ -603,7 +625,7 @@ PostgreSQL Snowy CRM 表
 约 7-12 人日
 ```
 
-## 11. 风险与应对
+## 12. 风险与应对
 
 | 风险 | 说明 | 应对建议 |
 |---|---|---|
@@ -615,7 +637,7 @@ PostgreSQL Snowy CRM 表
 | Mock 与真实接口混淆 | 现有前端默认 mock | Snowy 正式页面只保留真实接口，原 `crm-web` 仅作参考 |
 | 数据范围一期过复杂 | 部门、协作人、公海、审批同时做会拖慢进度 | 第一批先做负责人和公海，部门范围后置 |
 
-## 12. 需要 PM 确认的问题
+## 13. 需要 PM 确认的问题
 
 实施前建议 PM 确认以下事项：
 
@@ -628,7 +650,7 @@ PostgreSQL Snowy CRM 表
 7. Snowy 生产库中现有用户账号如何对应当前 CRM seed 用户。
 8. 是否需要保留原独立 `crm-web` 作为演示原型，还是迁移完成后停止维护。
 
-## 13. 推荐落地顺序
+## 14. 推荐落地顺序
 
 推荐第一批不要一次性铺满全部 CRM 功能，而是先建立 Snowy 原生闭环：
 
@@ -649,7 +671,7 @@ PostgreSQL Snowy CRM 表
 - 数据库已切到 PostgreSQL。
 - 旧的固定三角色权限已被 Snowy 角色权限替代。
 
-## 14. 当前设计结论
+## 15. 当前设计结论
 
 本次 CRM 集成不建议继续按独立系统推进。正式方向应调整为：
 
